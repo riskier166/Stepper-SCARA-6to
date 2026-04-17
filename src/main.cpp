@@ -1,6 +1,11 @@
 #include <definitions.h>
 
-static void IRAM_ATTR timerISR(void *arg); void setup();
+static void IRAM_ATTR timerISR(void *arg);
+void setup();
+
+// Servo Stepper Functions
+void IRAM_ATTR handler(void *arg);
+int setangle(int desired_angle);
 
 extern "C" void app_main()
 {
@@ -9,26 +14,18 @@ extern "C" void app_main()
     {
         if (timer.interruptAvailable())
         {
-            // // Angular DC control
-            // measurement = encoder.getAngle();
-            // error = reference - measurement;
-            // u = control.calc(error);
-            // MOTOR_PWM.setSpeed(u); 
-            
-            // Stepper base control
-            Step1.setDuty(duty_stepper);
-            Dir.set(dir_stepper);
+            // setangle(angle);
+            Step2.setDuty(80);
+            Dir2.set(direction2);
 
             // UART Communication
             message_length = uart.available();
             if (message_length)
             {
                 uart.read(buffer, message_length); // Echo back
-                // sscanf(buffer, "%f,%f,%f,%f\n", &gains[0], &gains[1], &gains[2], &reference); // DC Angular position UART
-                sscanf(buffer, "%f,%d\n", &duty_stepper, &dir_stepper); // Solo giro del stepper
-                control.setup(gains, dt_us / 1000000.0f);
-            } 
-            //printf("%.2f,%.2f,%.2f,%.2f\n",u, measurement, encoder.getSpeed(), encoder.getAngle());
+                // sscanf(buffer, "%f,%d\n", &duty_stepper, &dir_stepper); // Solo giro del stepper
+                sscanf(buffer, "%d\n",&direction2); // Angulo referencia stepper
+            }
         }
     }
 }
@@ -38,18 +35,47 @@ static void IRAM_ATTR timerISR(void *arg)
     timer.setInterrupt();
 }
 
+void IRAM_ATTR handler(void *arg)
+{
+    step_count++;
+}
+
 void setup()
 {
     esp_task_wdt_deinit();
 
-    // Motor DC1 setup
-    //encoder.setup(EncIN, degrees_per_edge);
-    //control.setup(gains, dt_us / 1000000.0f);
-    //MOTOR_PWM.setup(PWM_PIN, PWMCH);
+    // // Cadera stepper
+    // Step1.setup(step_pin1, step1_channel, &stepper1_config);
+    // Dir1.setup(dir_pin1, GPO);
+    // // ServoStepper
+    // StepperISR1.setup(stepper_isr_pin1, GPI);
+    // StepperISR1.addInterrupt(GPIO_INTR_POSEDGE, handler);
 
-    // Setup Up stepper
-    Step1.setup(EncIN[0], step1_channel, &stepper1_config);
-    Dir.setup(EncIN[1], GPO);
+    // UP-DOWN stepper
+    Step2.setup(step_pin2, step2_channel, &stepper2_config);
+    Dir2.setup(dir_pin2, GPO);
 
-    timer.setup(timerISR, "MainTimer");timer.startPeriodic(dt_us);
+    // Timer init
+    timer.setup(timerISR, "MainTimer");
+    timer.startPeriodic(dt_us);
+}
+
+int setangle(int desired_angle)
+{
+    int direction = 0;
+    if (desired_angle > 0)
+        direction = 1;
+    else if (desired_angle < 0)
+        direction = 0, desired_angle = -desired_angle;
+    Dir1.set(direction);
+    step = (desired_angle / 360.0) * 200; // 1.8 degrees per step
+    Step1.setDuty(90);
+    if (step_count >= step)
+    {
+        Step1.setDuty(0);
+        step_count = 0;
+        step = 0;
+        angle = 0;
+    }
+    return 0;
 }
