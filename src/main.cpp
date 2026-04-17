@@ -26,6 +26,7 @@ extern "C" void app_main()
                 // sscanf(buffer, "%f,%d\n", &duty_stepper, &dir_stepper); // Solo giro del stepper
                 sscanf(buffer, "%d\n",&direction2); // Angulo referencia stepper
             }
+            printf("Angle: %f, Speed: %f\n",sensor.getTotalAngle(), sensor.getSpeed());
         }
     }
 }
@@ -44,6 +45,10 @@ void setup()
 {
     esp_task_wdt_deinit();
 
+    // Timer init
+    timer.setup(timerISR, "MainTimer");
+    timer.startPeriodic(dt_us);
+
     // // Cadera stepper
     // Step1.setup(step_pin1, step1_channel, &stepper1_config);
     // Dir1.setup(dir_pin1, GPO);
@@ -54,10 +59,9 @@ void setup()
     // UP-DOWN stepper
     Step2.setup(step_pin2, step2_channel, &stepper2_config);
     Dir2.setup(dir_pin2, GPO);
-
-    // Timer init
-    timer.setup(timerISR, "MainTimer");
-    timer.startPeriodic(dt_us);
+    //// Absolute encoder init
+    i2c.setup_master(21,22,100000, I2C_NUM_1);
+    sensor.setup(i2c);
 }
 
 int setangle(int desired_angle)

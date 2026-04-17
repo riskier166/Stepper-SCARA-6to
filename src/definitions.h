@@ -33,7 +33,7 @@ int step_count1=0,step1,angle_base;
 // Servo-Stepper stuff
 int direccion,step, angle, step_count = 0;
 
-// // // Stepper UP-DOWN Stuff
+// UP-DOWN Stepper stuff
 SimplePWM Step2;
 SimpleGPIO Dir2;
 const uint8_t step_pin2 = 33, dir_pin2 = 32,step2_channel = 1;
@@ -42,7 +42,11 @@ TimerConfig stepper2_config{
     .frequency = 1000, // 400Hz
     .bit_resolution = LEDC_TIMER_10_BIT,
     .mode = LEDC_HIGH_SPEED_MODE};
-int frequency = 1000, direction2;
+// Help vars
+int frequency = 1000, direction2; 
+// Abosulute encoder stuff
+uint8_t SDA_PIN = 21, SCL_PIN = 22;
+SimpleI2C i2c; AS5600 sensor;
 
 // while Timer Stuff
 SimpleTimer timer;
