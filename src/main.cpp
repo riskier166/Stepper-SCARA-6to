@@ -17,7 +17,10 @@ extern "C" void app_main()
             // setangle(angle);
             Step2.setDuty(80);
             Dir2.set(direction2);
-
+            // encoder
+            sensor.readRawAngle();
+            float angle = sensor.getTotalAngle();
+            float speed = sensor.getSpeed();
             // UART Communication
             message_length = uart.available();
             if (message_length)
@@ -26,7 +29,7 @@ extern "C" void app_main()
                 // sscanf(buffer, "%f,%d\n", &duty_stepper, &dir_stepper); // Solo giro del stepper
                 sscanf(buffer, "%d\n",&direction2); // Angulo referencia stepper
             }
-            printf("Angle: %f, Speed: %f\n",sensor.getTotalAngle(), sensor.getSpeed());
+            printf("Angle: %f, Speed: %f\n",angle, speed);
         }
     }
 }
@@ -60,8 +63,9 @@ void setup()
     Step2.setup(step_pin2, step2_channel, &stepper2_config);
     Dir2.setup(dir_pin2, GPO);
     //// Absolute encoder init
-    i2c.setup_master(21,22,100000, I2C_NUM_1);
+    i2c.setup_master(SDA_PIN,SCL_PIN,100000, I2C_NUM_1);
     sensor.setup(i2c);
+    sensor.readRawAngle();
 }
 
 int setangle(int desired_angle)
