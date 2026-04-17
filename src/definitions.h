@@ -1,6 +1,3 @@
-#ifndef __DEFINITIONS_H__
-#define __DEFINITIONS_H__
-
 #include <stdio.h>
 #include <SimpleADC.h>
 #include <SimpleTimer.h>
@@ -10,39 +7,27 @@
 #include <esp_task_wdt.h> //Watch Dog 
 #include <PID.h>
 #include <SimpleGPIO.h>
+#include <string.h>
 
-//PID DC1 help stuff
-PID control;
-float gains[3];
-float reference=0;
-int mode;
 
-// PID Stepper help stuff 
-float duty_stepper; int dir_stepper;
+#define RX 17
+#define TX 16
 
-float measurement;float error; float u;
+uint64_t current = 0, prev = 0, dt_us = 1000;
+SimpleUART uart(115200);
+SimpleUART uart2(9600, UART_NUM_2, TX, RX);
+float velocity = 0;
+int dir_stepper = 0;
 
-enum MODE{
-    NOTHING = 0,
-    SPEED_CONTROL,
-    ANGULAR_CONTROL,
-    PWM_CONTROL,
-};
-MODE current_mode;
+uint8_t message_length, message_length2;
 
-// // // Motor DC1 Stuff
-//HBridge Stuff
-uint8_t PWM_PIN[2] = {32, 33};uint8_t PWMCH[2] = {0, 1}; //PWM Channels
-HBridge MOTOR_PWM; //HBridge class instance
-//Quadrature Encoder Stuff
-QuadratureEncoder encoder;
-uint8_t EncIN[] = {18, 19}; const float degrees_per_edge = 0.36437;
-
+char message[128];
+char response[128];
 
 // // // Stepper Base Stuff
 SimplePWM Step1;
 SimpleGPIO Dir;
-const uint8_t step_pin1 = 21, dir_pin = 19,step1_channel = 2;
+const uint8_t step_pin1 = 18, dir_pin = 19,step1_channel = 0;
 TimerConfig stepper1_config{
     .timer = LEDC_TIMER_0,
     .frequency = 400, // 400Hz
@@ -54,13 +39,8 @@ uint8_t stepper_isr_pin1 = 36;
 int step_count1=0,step1,angle_base;
 
 
-// while Timer Stuff
-SimpleTimer timer;
-bool flag = false;
-uint64_t dt_us = 10000; // 10 ms = 10000 us
-
-//UART Stuff
-SimpleUART uart(115200); //UART class
-char buffer[30];int message_length;
-
-#endif // __DEFINITIONS_H__
+TimerConfig motorTimer{
+    .timer = LEDC_TIMER_1,
+    .frequency = 20000,
+    .bit_resolution = LEDC_TIMER_10_BIT,
+    .mode = LEDC_LOW_SPEED_MODE};

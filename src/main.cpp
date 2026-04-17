@@ -1,55 +1,51 @@
-#include <definitions.h>
-
-static void IRAM_ATTR timerISR(void *arg); void setup();
+#include "definitions.h"
 
 extern "C" void app_main()
 {
-    setup();
-    while (1)
-    {
-        if (timer.interruptAvailable())
-        {
-            // // Angular DC control
-            // measurement = encoder.getAngle();
-            // error = reference - measurement;
-            // u = control.calc(error);
-            // MOTOR_PWM.setSpeed(u); 
-            
-            // Stepper base control
-            Step1.setDuty(duty_stepper);
-            Dir.set(dir_stepper);
-
-            // UART Communication
-            message_length = uart.available();
-            if (message_length)
-            {
-                uart.read(buffer, message_length); // Echo back
-                // sscanf(buffer, "%f,%f,%f,%f\n", &gains[0], &gains[1], &gains[2], &reference); // DC Angular position UART
-                sscanf(buffer, "%f,%d\n", &duty_stepper, &dir_stepper); // Solo giro del stepper
-                control.setup(gains, dt_us / 1000000.0f);
-            } 
-            //printf("%.2f,%.2f,%.2f,%.2f\n",u, measurement, encoder.getSpeed(), encoder.getAngle());
-        }
-    }
-}
-
-static void IRAM_ATTR timerISR(void *arg)
-{
-    timer.setInterrupt();
-}
-
-void setup()
-{
     esp_task_wdt_deinit();
-
-    // Motor DC1 setup
-    //encoder.setup(EncIN, degrees_per_edge);
-    //control.setup(gains, dt_us / 1000000.0f);
-    //MOTOR_PWM.setup(PWM_PIN, PWMCH);
+    prev = esp_timer_get_time();
 
     // Setup Up stepper
-    Step1.setup(EncIN[0], step1_channel, &stepper1_config);
-    Dir.setup(EncIN[1], GPO);
+    Step1.setup(step_pin1, step1_channel, &stepper1_config);
+    Dir.setup(dir_pin, GPO);
 
-    timer.setup(timerISR, "MainTimer");timer.startPeriodic(dt_us);
+
+    static int index = 0; // posición actual en el buffer
+
+    while (1)
+    {
+        current = esp_timer_get_time();
+
+        if (current - prev >= dt_us)
+        {
+            prev = current;
+
+            // Leer datos disponibles del UART2
+            while (uart2.available())
+            {
+                char c;
+                uart2.read(&c, 1);
+
+                if (c == '\n')  // fin del mensaje completo
+                {
+                    message[index] = '\0';
+                    sscanf(message, "%f,%d\n", &velocity, &dir_stepper);
+
+                    Step1.setDuty(velocity);
+                    Dir.set(dir_stepper);
+
+                    index = 0; // reinicia buffer
+                }
+                else if (index < sizeof(message) - 1)
+                {
+                    message[index++] = c;
+                }
+                else
+                {
+                    // overflow del buffer, reiniciar por seguridad
+                    index = 0;
+                }
+            }
+        }
+    }
 }
