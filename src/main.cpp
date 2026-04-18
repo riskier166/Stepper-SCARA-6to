@@ -14,22 +14,23 @@ extern "C" void app_main()
     {
         if (timer.interruptAvailable())
         {
-            // setangle(angle);
-            Step2.setDuty(80);
+            //setangle(angle);
+            Step1.setDuty(angle);
+
+            Step2.setDuty(on_off_2);
             Dir2.set(direction2);
-            // encoder
-            sensor.readRawAngle();
-            float angle = sensor.getTotalAngle();
-            float speed = sensor.getSpeed();
-            // UART Communication
+
+            if (down_LS.get() != 1 && direction2 == 0) Step2.setDuty(0);
+            else if (up_LS.get() != 1 && direction2 == 1) Step2.setDuty(0);
+            else Step2.setDuty(on_off_2);
+
             message_length = uart.available();
             if (message_length)
             {
                 uart.read(buffer, message_length); // Echo back
-                // sscanf(buffer, "%f,%d\n", &duty_stepper, &dir_stepper); // Solo giro del stepper
-                sscanf(buffer, "%d\n",&direction2); // Angulo referencia stepper
+                sscanf(buffer, "%d,%d,%d\n",&direction2,&on_off_2,&angle); // Angulo referencia stepper
             }
-            printf("Angle: %f, Speed: %f\n",angle, speed);
+            // printf("Angle: %f, Speed: %f\n",angle, speed);
         }
     }
 }
@@ -52,20 +53,18 @@ void setup()
     timer.setup(timerISR, "MainTimer");
     timer.startPeriodic(dt_us);
 
-    // // Cadera stepper
-    // Step1.setup(step_pin1, step1_channel, &stepper1_config);
-    // Dir1.setup(dir_pin1, GPO);
-    // // ServoStepper
-    // StepperISR1.setup(stepper_isr_pin1, GPI);
-    // StepperISR1.addInterrupt(GPIO_INTR_POSEDGE, handler);
+    // Cadera stepper
+    Step1.setup(step_pin1, step1_channel, &stepper1_config);
+    Dir1.setup(dir_pin1, GPO);
+    // ServoStepper
+    StepperISR1.setup(stepper_isr_pin1, GPI);
+    StepperISR1.addInterrupt(GPIO_INTR_POSEDGE, handler);
 
     // UP-DOWN stepper
     Step2.setup(step_pin2, step2_channel, &stepper2_config);
     Dir2.setup(dir_pin2, GPO);
-    //// Absolute encoder init
-    i2c.setup_master(SDA_PIN,SCL_PIN,100000, I2C_NUM_1);
-    sensor.setup(i2c);
-    sensor.readRawAngle();
+    // Limit switches init 
+    down_LS.setup(DOWN_PIN,GPI); up_LS.setup(UP_PIN,GPI);
 }
 
 int setangle(int desired_angle)

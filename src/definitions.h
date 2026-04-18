@@ -22,7 +22,7 @@ SimplePWM Step1;
 SimpleGPIO Dir1;
 const uint8_t step_pin1 = 18, dir_pin1 = 19,step1_channel = 0;
 TimerConfig stepper1_config{
-    .timer = LEDC_TIMER_0,
+    .timer = LEDC_TIMER_1,
     .frequency = 400, // 400Hz
     .bit_resolution = LEDC_TIMER_10_BIT,
     .mode = LEDC_HIGH_SPEED_MODE};
@@ -43,10 +43,10 @@ TimerConfig stepper2_config{
     .bit_resolution = LEDC_TIMER_10_BIT,
     .mode = LEDC_HIGH_SPEED_MODE};
 // Help vars
-int frequency = 1000, direction2; 
-// Abosulute encoder stuff
-uint8_t SDA_PIN = 21, SCL_PIN = 22;
-SimpleI2C i2c; AS5600 sensor;
+int frequency = 1000, direction2, on_off_2; 
+// Limit switches stuff
+SimpleGPIO down_LS, up_LS;
+int8_t DOWN_PIN = 35, UP_PIN = 34;
 
 // while Timer Stuff
 SimpleTimer timer;
