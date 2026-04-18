@@ -14,9 +14,12 @@ extern "C" void app_main()
     {
         if (timer.interruptAvailable())
         {
-            setangle(angle);
+            //setangle(angle);
+            Step1.setDuty(angle);
+
             Step2.setDuty(on_off_2);
             Dir2.set(direction2);
+
             if (down_LS.get() != 1 && direction2 == 0) Step2.setDuty(0);
             else if (up_LS.get() != 1 && direction2 == 1) Step2.setDuty(0);
             else Step2.setDuty(on_off_2);
